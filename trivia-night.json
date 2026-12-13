@@ -1,0 +1,216 @@
+{
+  "version": 1,
+  "title": "Trivia Night",
+  "categories": [
+    {
+      "name": "TV from my childhood",
+      "clues": [
+        {
+          "q": "What is the name of Squidward's wealthy rival?",
+          "qImg": "",
+          "a": "Squilliam Fancyson",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "Which fairy baby joined The Fairly OddParents in 2008?",
+          "qImg": "",
+          "a": "Poof",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "Which That's So Raven spinoff ran from 2007 to 2008?",
+          "qImg": "",
+          "a": "Cory in the House",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "What is Mr. Moseby's first name in The Suite Life?",
+          "qImg": "",
+          "a": "Marion",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "What is the name of Dr. Doofenshmirtz's home country in Phineas and Ferb?",
+          "qImg": "",
+          "a": "Drusselstein",
+          "aImg": "",
+          "used": false
+        }
+      ]
+    },
+    {
+      "name": "Role Playing games",
+      "clues": [
+        {
+          "q": "Which fantasy author co-wrote the world-building for Elden Ring?",
+          "qImg": "",
+          "a": "George R.R. Martin",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "Name the one of the two men who created Dungeons & Dragons in 1974",
+          "qImg": "",
+          "a": "Gary Gygax and Dave Arneson",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "Name a Velvet Room attendant",
+          "qImg": "",
+          "a": "Elizabeth, Margaret, and Caroline & Justine",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "PING PONG\nName Final Fantasy Games",
+          "qImg": "",
+          "a": "THere's so many dog",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "What game in the yakuza franchise did they switch to turn based combat",
+          "qImg": "",
+          "a": "Like a Dragon",
+          "aImg": "",
+          "used": false
+        }
+      ]
+    },
+    {
+      "name": "Call of duty",
+      "clues": [
+        {
+          "q": "In Call of Duty Zombies, how many points does Juggernog cost?",
+          "qImg": "",
+          "a": "2,500",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "Name a Call of Duty",
+          "qImg": "",
+          "a": "yup",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "Name the four playable characters in the Black Ops 1 Zombies map \"Five.\"",
+          "qImg": "",
+          "a": "JFK, Robert McNamara, Richard Nixon, Fidel Castro",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "Before founding Infinity Ward, the original devs built which rival WWII shooter?",
+          "qImg": "",
+          "a": "Medal of Honor: Allied Assault",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "What is Dr. Richtofen's first name?",
+          "qImg": "",
+          "a": "Edward",
+          "aImg": "",
+          "used": false
+        }
+      ]
+    },
+    {
+      "name": "bad Movies",
+      "clues": [
+        {
+          "q": "Highest Grossing Video game based movie",
+          "qImg": "",
+          "a": "Super Mario Bros (2023)",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "What is the name of the town in Troll 2",
+          "qImg": "",
+          "a": "Nilbog",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "How many lines of dialogue does Cage speak in Willy's Wonderland?",
+          "qImg": "",
+          "a": "Zero",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "How did Keanu Reeves earn the nickname \"The Wall\" in highschool?",
+          "qImg": "",
+          "a": "Playing Hockey as a goalie",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "What currency does Bison plan to print with his own face on it?",
+          "qImg": "",
+          "a": "Bison Dollars",
+          "aImg": "",
+          "used": false
+        }
+      ]
+    },
+    {
+      "name": "Wild Card",
+      "clues": [
+        {
+          "q": "Whose face is on the cover of Hurley?",
+          "qImg": "",
+          "a": "Jorge Garcia (Hurley from Lost)",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "What star sign am I?",
+          "qImg": "",
+          "a": "Pisces :)",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "What is Gibby's younger brothers name",
+          "qImg": "",
+          "a": "Guppy",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "What is the detective's name in Disco Elysium?",
+          "qImg": "",
+          "a": "\"Harry\" Du Bois",
+          "aImg": "",
+          "used": false
+        },
+        {
+          "q": "PING PONG\nName Metal Gear Solid Characters",
+          "qImg": "",
+          "a": "PING PONG",
+          "aImg": "",
+          "used": false
+        }
+      ]
+    }
+  ],
+  "teams": [
+    {
+      "name": "Team 1",
+      "score": 0
+    },
+    {
+      "name": "Team 2",
+      "score": 0
+    }
+  ]
+}
