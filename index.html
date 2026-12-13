@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trivia Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#070b2e; --panel:#0e1650; --tile:#1028b8; --tile-hi:#1d3be0; --tile-used:#0a1468;
+    --gold:#ffcc33; --text:#eef1ff; --muted:#9aa3d6; --line:#26307a; --good:#2ecc71; --bad:#ff5c5c;
+    --display:'Anton', 'Impact', 'Arial Narrow Bold', sans-serif;
+    --body:'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:radial-gradient(ellipse at top,#121a5c 0%,var(--bg) 60%);color:var(--text);font-family:var(--body);display:flex;flex-direction:column;min-height:100vh}
+  button{font:inherit;cursor:pointer}
+  input,textarea{font:inherit}
+  .hidden{display:none !important}
+
+  /* ---------- top bar ---------- */
+  header{display:flex;align-items:center;gap:12px;padding:10px 16px;background:rgba(0,0,0,.25);border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .title-input{flex:1;min-width:180px;background:transparent;border:1px solid transparent;border-radius:8px;color:var(--gold);font-family:var(--display);font-size:26px;letter-spacing:1px;padding:4px 8px;text-transform:uppercase}
+  .title-input:hover,.title-input:focus{border-color:var(--line);outline:none;background:rgba(255,255,255,.04)}
+  .title-input[readonly]{border-color:transparent;background:transparent;cursor:default}
+  .tabs{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+  .tabs button{background:none;border:0;color:var(--muted);padding:7px 16px;border-radius:7px;font-weight:600}
+  .tabs button.active{background:var(--tile);color:#fff}
+  .btn{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:7px 12px;border-radius:8px;font-weight:600;font-size:14px}
+  .btn:hover{border-color:#4a56b8}
+  .btn.gold{background:var(--gold);color:#1a1400;border-color:var(--gold)}
+  .btn.danger:hover{border-color:var(--bad);color:var(--bad)}
+  .menu{position:relative}
+  .menu-list{position:absolute;right:0;top:calc(100% + 6px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px;min-width:220px;z-index:50;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+  .menu-list button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--text);padding:9px 12px;border-radius:7px;font-size:14px}
+  .menu-list button:hover{background:rgba(255,255,255,.07)}
+  .menu-list hr{border:0;border-top:1px solid var(--line);margin:6px 0}
+  .save-state{font-size:12px;color:var(--muted);min-width:60px;text-align:right}
+
+  main{flex:1;display:flex;flex-direction:column;padding:16px;gap:14px;min-height:0}
+
+  /* ---------- board (shared) ---------- */
+  .board{flex:1;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:auto repeat(5,1fr);gap:8px;min-height:0}
+  .cat{background:var(--tile);border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;min-height:70px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.3)}
+  .cat-name{font-family:var(--display);font-size:clamp(14px,1.8vw,26px);text-transform:uppercase;letter-spacing:.5px;line-height:1.1;color:#fff;text-shadow:2px 2px 0 rgba(0,0,0,.5);word-break:break-word}
+  .cat input{width:100%;background:rgba(0,0,0,.2);border:1px dashed rgba(255,255,255,.3);border-radius:6px;color:#fff;text-align:center;font-family:var(--display);font-size:clamp(14px,1.6vw,22px);text-transform:uppercase;padding:8px 4px}
+  .cat input:focus{outline:none;border-color:var(--gold);border-style:solid}
+  .tile{position:relative;background:var(--tile);border:0;border-radius:8px;color:var(--gold);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:64px;box-shadow:inset 0 -4px 0 rgba(0,0,0,.3);transition:background .15s, transform .1s;padding:6px;overflow:hidden}
+  .tile:hover{background:var(--tile-hi)}
+  .tile:active{transform:scale(.98)}
+  .tile .val{font-family:var(--display);font-size:clamp(24px,4vw,56px);text-shadow:3px 3px 0 rgba(0,0,0,.55);line-height:1}
+  .tile.used{background:var(--tile-used);box-shadow:none}
+  .tile.used .val{visibility:hidden}
+
+  /* build-mode tile extras */
+  .build .tile .val{font-size:clamp(18px,2.4vw,32px)}
+  .tile .snip{color:#dfe4ff;font-size:12px;line-height:1.25;margin-top:4px;max-width:100%;text-align:center;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .tile .badges{position:absolute;top:5px;right:6px;display:flex;gap:4px;font-size:11px}
+  .badge{background:rgba(0,0,0,.35);color:#fff;border-radius:4px;padding:1px 5px;font-family:var(--body);font-weight:600}
+  .badge.warn{background:rgba(255,92,92,.85)}
+  .tile.empty{background:rgba(16,40,184,.35);border:2px dashed rgba(255,255,255,.18)}
+  .tile.empty .val{opacity:.55}
+  .build-help{color:var(--muted);font-size:13px;text-align:center}
+
+  /* ---------- scoreboard ---------- */
+  .scores{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:stretch}
+  .team{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;min-width:140px;position:relative}
+  .team input.tname{background:transparent;border:0;color:var(--text);text-align:center;font-weight:600;font-size:14px;width:130px;padding:2px}
+  .team input.tname:focus{outline:1px solid var(--line);border-radius:4px}
+  .team input.tscore{background:transparent;border:0;color:var(--gold);text-align:center;font-family:var(--display);font-size:30px;width:130px;-moz-appearance:textfield}
+  .team input.tscore::-webkit-inner-spin-button{-webkit-appearance:none}
+  .team input.tscore.neg{color:var(--bad)}
+  .team .rm{position:absolute;top:2px;right:4px;background:none;border:0;color:var(--muted);font-size:14px;opacity:0;padding:2px 5px}
+  .team:hover .rm{opacity:1}
+  .add-team{background:transparent;border:1px dashed var(--line);color:var(--muted);border-radius:10px;padding:8px 16px;font-weight:600}
+  .add-team:hover{color:var(--text);border-color:#4a56b8}
+
+  /* ---------- modal (editor) ---------- */
+  .backdrop{position:fixed;inset:0;background:rgba(2,4,20,.75);display:flex;align-items:center;justify-content:center;z-index:100;padding:20px}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(860px,100%);max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+  .modal-head{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel);z-index:2}
+  .modal-head h2{margin:0;font-family:var(--display);font-weight:400;font-size:22px;letter-spacing:.5px;flex:1;text-transform:uppercase}
+  .modal-head h2 .v{color:var(--gold)}
+  .modal-body{padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .field label{display:block;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin-bottom:6px}
+  .field textarea{width:100%;min-height:110px;resize:vertical;background:#0a1040;border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px;font-size:15px;line-height:1.4}
+  .field textarea:focus{outline:none;border-color:var(--gold)}
+  .drop{margin-top:10px;border:2px dashed var(--line);border-radius:10px;min-height:150px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:13px;padding:10px;position:relative;cursor:pointer;background:#0a1040}
+  .drop:focus{outline:none;border-color:var(--gold)}
+  .drop.over{border-color:var(--gold);background:#141c5c}
+  .drop img{max-width:100%;max-height:220px;border-radius:6px;display:block}
+  .drop .img-actions{position:absolute;top:6px;right:6px;display:flex;gap:4px}
+  .drop .img-actions button{background:rgba(0,0,0,.7);border:0;color:#fff;border-radius:5px;font-size:12px;padding:4px 8px}
+  .url-row{display:flex;gap:6px;margin-top:6px}
+  .url-row input{flex:1;background:#0a1040;border:1px solid var(--line);border-radius:6px;color:var(--text);padding:6px 8px;font-size:13px}
+  .url-row input:focus{outline:none;border-color:var(--gold)}
+  .modal-foot{display:flex;gap:8px;padding:14px 18px;border-top:1px solid var(--line);justify-content:space-between;align-items:center;flex-wrap:wrap}
+  .modal-foot .hint{color:var(--muted);font-size:12px}
+  @media (max-width:700px){.modal-body{grid-template-columns:1fr}}
+
+  /* ---------- clue overlay (play) ---------- */
+  .clue{position:fixed;inset:0;z-index:120;background:var(--tile);display:flex;flex-direction:column;animation:zoomIn .28s ease-out}
+  @keyframes zoomIn{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+  .clue-top{display:flex;justify-content:space-between;align-items:center;padding:14px 22px;font-family:var(--display);font-size:clamp(18px,2.4vw,30px);text-transform:uppercase;letter-spacing:1px;background:rgba(0,0,0,.18)}
+  .clue-top .v{color:var(--gold)}
+  .clue-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5vh;padding:2vh 5vw;min-height:0;overflow:auto;text-align:center}
+  .clue-text{font-family:var(--display);color:#fff;text-transform:uppercase;letter-spacing:.5px;line-height:1.15;text-shadow:3px 3px 0 rgba(0,0,0,.5);max-width:1400px;white-space:pre-wrap}
+  .clue-img{max-width:100%;max-height:52vh;object-fit:contain;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);cursor:zoom-in;background:rgba(0,0,0,.15)}
+  .clue.revealed .q-part .clue-img{display:none}
+  .clue.revealed .q-part .clue-text{font-size:clamp(16px,2.2vw,30px) !important;opacity:.75}
+  .a-part{display:none;flex-direction:column;align-items:center;gap:2vh}
+  .clue.revealed .a-part{display:flex}
+  .a-label{font-family:var(--body);font-weight:800;color:var(--gold);letter-spacing:3px;font-size:14px;text-transform:uppercase}
+  .a-part .clue-text{color:var(--gold)}
+  .clue-bar{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:14px 22px;background:rgba(0,0,0,.25);flex-wrap:wrap}
+  .award{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;flex:1}
+  .award .ateam{background:rgba(0,0,0,.25);border-radius:10px;padding:6px 8px;display:flex;align-items:center;gap:6px}
+  .award .ateam span{font-weight:600;font-size:14px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .award .ateam b{color:var(--gold);font-family:var(--display);font-weight:400;font-size:18px;min-width:44px;text-align:right}
+  .award button{border:0;border-radius:6px;width:34px;height:30px;font-weight:800;font-size:16px;color:#fff}
+  .award .plus{background:var(--good)}
+  .award .minus{background:var(--bad)}
+  .bigbtn{background:var(--gold);color:#1a1400;border:0;border-radius:10px;padding:12px 20px;font-weight:800;font-size:15px}
+  .bigbtn.ghost{background:rgba(255,255,255,.12);color:#fff}
+  .kbd{opacity:.6;font-weight:600;font-size:12px;margin-left:6px}
+
+  .lightbox{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+  .lightbox img{max-width:96vw;max-height:96vh;object-fit:contain}
+
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#000c;color:#fff;padding:10px 16px;border-radius:8px;z-index:300;font-size:14px}
+
+  .play-done{text-align:center;color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+
+<header>
+  <input id="title" class="title-input" value="Trivia Night" spellcheck="false" aria-label="Game title">
+  <div class="tabs" role="tablist">
+    <button id="tabBuild" class="active">Build</button>
+    <button id="tabPlay">Play</button>
+  </div>
+  <span id="saveState" class="save-state"></span>
+  <button id="fsBtn" class="btn" title="Full screen">⛶</button>
+  <div class="menu">
+    <button id="menuBtn" class="btn">Menu ▾</button>
+    <div id="menuList" class="menu-list hidden">
+      <button data-act="export">⬇ Export game file (.json)</button>
+      <button data-act="import">⬆ Import game file…</button>
+      <hr>
+      <button data-act="resetBoard">↺ Reset board (unmark all clues)</button>
+      <button data-act="resetScores">↺ Reset scores to 0</button>
+      <button data-act="reloadSource" id="reloadSourceBtn" class="hidden">⟳ Reload game from site file</button>
+      <hr>
+      <button data-act="new">✚ New blank game</button>
+    </div>
+  </div>
+  <input id="importFile" type="file" accept=".json,application/json" class="hidden">
+</header>
+
+<main>
+  <div id="board" class="board"></div>
+  <div id="buildHelp" class="build-help">Click a category name to rename it. Click any tile to write its question and answer and add images (drag &amp; drop, paste, browse, or use a URL). Everything saves automatically in this browser. Use <b>Menu → Export</b> to save a file you can upload to GitHub.</div>
+  <div id="playDone" class="play-done hidden"></div>
+  <div id="scores" class="scores hidden"></div>
+</main>
+
+<!-- Clue editor (build mode) -->
+<div id="editor" class="backdrop hidden">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h2 id="edTitle"></h2>
+      <button class="btn" id="edClose">Done</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label for="edQ">Question / clue</label>
+        <textarea id="edQ" placeholder="What players see when they pick this tile"></textarea>
+        <div class="drop" id="dropQ" tabindex="0"></div>
+        <div class="url-row"><input id="urlQ" placeholder="…or paste an image URL / repo path (e.g. images/cat.jpg)"><button class="btn" data-url="qImg">Use</button></div>
+      </div>
+      <div class="field">
+        <label for="edA">Answer</label>
+        <textarea id="edA" placeholder="Shown when you reveal the answer"></textarea>
+        <div class="drop" id="dropA" tabindex="0"></div>
+        <div class="url-row"><input id="urlA" placeholder="…or paste an image URL / repo path"><button class="btn" data-url="aImg">Use</button></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <div style="display:flex;gap:8px">
+        <button class="btn" id="edPrev">◀ Prev</button>
+        <button class="btn" id="edNext">Next ▶</button>
+      </div>
+      <span class="hint">Tip: click an image box, then Ctrl/⌘+V to paste a screenshot.</span>
+      <button class="btn danger" id="edClear">Clear this tile</button>
+    </div>
+  </div>
+</div>
+
+<!-- Clue view (play mode) -->
+<div id="clue" class="clue hidden">
+  <div class="clue-top"><span id="cCat"></span><span class="v" id="cVal"></span></div>
+  <div class="clue-main">
+    <div class="q-part" style="display:flex;flex-direction:column;align-items:center;gap:2.5vh">
+      <div class="clue-text" id="cQ"></div>
+      <img class="clue-img hidden" id="cQImg" alt="">
+    </div>
+    <div class="a-part">
+      <div class="a-label">Answer</div>
+      <div class="clue-text" id="cA"></div>
+      <img class="clue-img hidden" id="cAImg" alt="">
+    </div>
+  </div>
+  <div class="clue-bar">
+    <button class="bigbtn" id="cReveal">Show answer<span class="kbd">Space</span></button>
+    <div class="award" id="cAward"></div>
+    <button class="bigbtn ghost" id="cBack">Back to board<span class="kbd">Esc</span></button>
+  </div>
+</div>
+
+<div id="lightbox" class="lightbox hidden"><img alt=""></div>
+<input id="imgFile" type="file" accept="image/*" class="hidden">
+
+<script>
+(() => {
+'use strict';
+const ROWS = 5, COLS = 5, STEP = 100;
+const $ = s => document.querySelector(s);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+/* ---------------- data ---------------- */
+const blankClue = () => ({ q: '', qImg: '', a: '', aImg: '', used: false });
+const blankGame = () => ({
+  version: 1,
+  title: 'Trivia Night',
+  categories: Array.from({ length: COLS }, (_, i) => ({ name: 'Category ' + (i + 1), clues: Array.from({ length: ROWS }, blankClue) })),
+  teams: [{ name: 'Team 1', score: 0 }, { name: 'Team 2', score: 0 }],
+});
+function normalize(g) {
+  const base = blankGame();
+  if (!g || typeof g !== 'object') return base;
+  base.title = typeof g.title === 'string' ? g.title : base.title;
+  if (Array.isArray(g.categories)) {
+    for (let c = 0; c < COLS; c++) {
+      const src = g.categories[c]; if (!src) continue;
+      base.categories[c].name = typeof src.name === 'string' ? src.name : base.categories[c].name;
+      for (let r = 0; r < ROWS; r++) {
+        const s = (src.clues || [])[r]; if (!s) continue;
+        const d = base.categories[c].clues[r];
+        for (const k of ['q', 'qImg', 'a', 'aImg']) if (typeof s[k] === 'string') d[k] = s[k];
+        d.used = !!s.used;
+      }
+    }
+  }
+  if (Array.isArray(g.teams)) base.teams = g.teams.filter(t => t && typeof t === 'object').map(t => ({ name: String(t.name ?? 'Team'), score: Number(t.score) || 0 }));
+  if (g.source) base.source = g.source;
+  return base;
+}
+const valueOf = r => (r + 1) * STEP;
+
+/* ---------------- storage (IndexedDB, falls back to localStorage) ---------------- */
+const store = {
+  _db: null,
+  async open() {
+    if (this._db) return this._db;
+    this._db = await new Promise((res, rej) => {
+      const r = indexedDB.open('trivia-board', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('kv');
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    return this._db;
+  },
+  async get(k) {
+    try { const d = await this.open(); return await new Promise((res, rej) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+    catch { try { const v = localStorage.getItem('trivia:' + k); return v ? JSON.parse(v) : undefined; } catch { return undefined; } }
+  },
+  async set(k, v) {
+    try { const d = await this.open(); await new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
+    catch { localStorage.setItem('trivia:' + k, JSON.stringify(v)); }
+  },
+};
+
+let game = blankGame();
+let mode = 'build';
+let saveTimer = null;
+function save() {
+  $('#saveState').textContent = 'Saving…';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try { await store.set('game', game); $('#saveState').textContent = 'Saved'; }
+    catch (e) { $('#saveState').textContent = 'Not saved!'; toast('Could not save in this browser: ' + e.message); }
+  }, 300);
+}
+function toast(msg, ms = 2600) {
+  const t = el('div', 'toast', msg); document.body.appendChild(t); setTimeout(() => t.remove(), ms);
+}
+function hash(str) { let h = 5381; for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+
+/* ---------------- images ---------------- */
+function readAsDataURL(blob) { return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsDataURL(blob); }); }
+function loadImg(src) { return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not read that image')); i.src = src; }); }
+async function processImage(file) {
+  if (!file || !file.type.startsWith('image/')) throw new Error('That file is not an image');
+  if (file.type === 'image/gif' || file.type === 'image/svg+xml') return readAsDataURL(file); // keep animation / vectors
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImg(url);
+    const MAX = 1600, w = img.naturalWidth, h = img.naturalHeight, s = Math.min(1, MAX / Math.max(w, h));
+    if (s === 1 && file.size < 600 * 1024) return readAsDataURL(file);
+    const cv = document.createElement('canvas'); cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+    const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    return cv.toDataURL('image/jpeg', 0.85);
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/* ---------------- header ---------------- */
+const titleInput = $('#title');
+titleInput.addEventListener('input', () => { game.title = titleInput.value; document.title = game.title || 'Trivia Board'; save(); });
+$('#tabBuild').onclick = () => setMode('build');
+$('#tabPlay').onclick = () => setMode('play');
+$('#fsBtn').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); };
+$('#menuBtn').onclick = e => { e.stopPropagation(); $('#menuList').classList.toggle('hidden'); };
+document.addEventListener('click', () => $('#menuList').classList.add('hidden'));
+$('#menuList').addEventListener('click', e => {
+  const act = e.target.closest('button')?.dataset.act; if (!act) return;
+  $('#menuList').classList.add('hidden');
+  actions[act]?.();
+});
+const actions = {
+  export() {
+    const copy = JSON.parse(JSON.stringify(game)); delete copy.source;
+    const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = (game.title || 'trivia').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.json';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  },
+  import() { $('#importFile').click(); },
+  resetBoard() { if (!confirm('Mark every clue as unplayed?')) return; game.categories.forEach(c => c.clues.forEach(q => q.used = false)); save(); render(); },
+  resetScores() { if (!confirm('Set every team\'s score back to 0?')) return; game.teams.forEach(t => t.score = 0); save(); render(); },
+  async reloadSource() { if (game.source && confirm('Replace this board with a fresh copy of ' + game.source.file + '? Local edits and progress will be lost.')) await loadFromUrl(game.source.file, true); },
+  new() { if (!confirm('Start a new blank game? Export first if you want to keep this one.')) return; game = blankGame(); save(); setMode('build'); },
+};
+$('#importFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const g = normalize(JSON.parse(await f.text()));
+    if (!confirm('Replace the current game with "' + g.title + '"?')) return;
+    game = g; save(); render(); toast('Imported ' + f.name);
+  } catch (err) { alert('That file could not be read as a trivia game.\n\n' + err.message); }
+});
+
+function setMode(m) {
+  mode = m;
+  $('#tabBuild').classList.toggle('active', m === 'build');
+  $('#tabPlay').classList.toggle('active', m === 'play');
+  titleInput.readOnly = m === 'play';
+  render();
+}
+
+/* ---------------- render ---------------- */
+function render() {
+  titleInput.value = game.title; document.title = game.title || 'Trivia Board';
+  $('#reloadSourceBtn').classList.toggle('hidden', !game.source);
+  const board = $('#board');
+  board.className = 'board ' + mode;
+  board.replaceChildren();
+  // header row
+  game.categories.forEach((cat, c) => {
+    const cell = el('div', 'cat');
+    if (mode === 'build') {
+      const inp = el('input'); inp.value = cat.name; inp.placeholder = 'Category ' + (c + 1); inp.maxLength = 60;
+      inp.addEventListener('input', () => { cat.name = inp.value; save(); });
+      cell.appendChild(inp);
+    } else cell.appendChild(el('div', 'cat-name', cat.name));
+    board.appendChild(cell);
+  });
+  // tiles row by row
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+    const clue = game.categories[c].clues[r];
+    const t = el('button', 'tile');
+    t.appendChild(el('div', 'val', valueOf(r)));
+    if (mode === 'build') {
+      const has = clue.q || clue.qImg, hasA = clue.a || clue.aImg;
+      if (!has && !hasA) t.classList.add('empty');
+      if (clue.q) t.appendChild(el('div', 'snip', clue.q));
+      const b = el('div', 'badges');
+      if (clue.qImg || clue.aImg) b.appendChild(el('span', 'badge', '🖼'));
+      if (has && !hasA) b.appendChild(el('span', 'badge warn', 'no answer'));
+      if (!has && hasA) b.appendChild(el('span', 'badge warn', 'no question'));
+      t.appendChild(b);
+      t.onclick = () => openEditor(c, r);
+    } else {
+      if (clue.used) t.classList.add('used');
+      t.onclick = () => openClue(c, r);
+    }
+    board.appendChild(t);
+  }
+  $('#buildHelp').classList.toggle('hidden', mode !== 'build');
+  $('#scores').classList.toggle('hidden', mode !== 'play');
+  const left = game.categories.reduce((n, c) => n + c.clues.filter(q => !q.used).length, 0);
+  $('#playDone').classList.toggle('hidden', mode !== 'play' || left > 0);
+  $('#playDone').textContent = 'All clues played! Use Menu → Reset board to play again.';
+  if (mode === 'play') renderScores();
+}
+
+function renderScores() {
+  const box = $('#scores'); box.replaceChildren();
+  game.teams.forEach((team, i) => {
+    const card = el('div', 'team');
+    const name = el('input', 'tname'); name.value = team.name; name.maxLength = 30;
+    name.addEventListener('input', () => { team.name = name.value; save(); });
+    const score = el('input', 'tscore'); score.type = 'number'; score.step = STEP; score.value = team.score;
+    score.classList.toggle('neg', team.score < 0);
+    score.addEventListener('change', () => { team.score = Number(score.value) || 0; score.classList.toggle('neg', team.score < 0); save(); });
+    const rm = el('button', 'rm', '✕'); rm.title = 'Remove team';
+    rm.onclick = () => { if (confirm('Remove ' + team.name + '?')) { game.teams.splice(i, 1); save(); renderScores(); } };
+    card.append(rm, name, score); box.appendChild(card);
+  });
+  const add = el('button', 'add-team', '+ Add team');
+  add.onclick = () => { game.teams.push({ name: 'Team ' + (game.teams.length + 1), score: 0 }); save(); renderScores(); };
+  box.appendChild(add);
+}
+
+/* ---------------- editor ---------------- */
+let edC = 0, edR = 0;
+const editor = $('#editor');
+function openEditor(c, r) {
+  edC = c; edR = r;
+  const cat = game.categories[c], clue = cat.clues[r];
+  $('#edTitle').replaceChildren(document.createTextNode((cat.name || 'Category ' + (c + 1)) + ' — '), el('span', 'v', valueOf(r)));
+  $('#edQ').value = clue.q; $('#edA').value = clue.a;
+  $('#urlQ').value = ''; $('#urlA').value = '';
+  renderDrop('qImg'); renderDrop('aImg');
+  editor.classList.remove('hidden');
+  setTimeout(() => $('#edQ').focus(), 0);
+}
+function closeEditor() { editor.classList.add('hidden'); render(); }
+const curClue = () => game.categories[edC].clues[edR];
+$('#edQ').addEventListener('input', e => { curClue().q = e.target.value; save(); });
+$('#edA').addEventListener('input', e => { curClue().a = e.target.value; save(); });
+$('#edClose').onclick = closeEditor;
+editor.addEventListener('mousedown', e => { if (e.target === editor) closeEditor(); });
+function step(dir) {
+  let i = edC * ROWS + edR + dir; const n = ROWS * COLS; i = (i + n) % n;
+  openEditor(Math.floor(i / ROWS), i % ROWS);
+}
+$('#edPrev').onclick = () => step(-1);
+$('#edNext').onclick = () => step(1);
+$('#edClear').onclick = () => { if (!confirm('Clear the question, answer and images for this tile?')) return; Object.assign(curClue(), blankClue()); save(); openEditor(edC, edR); };
+
+const dropFor = { qImg: $('#dropQ'), aImg: $('#dropA') };
+let pickTarget = 'qImg';
+function renderDrop(key) {
+  const d = dropFor[key], src = curClue()[key];
+  d.replaceChildren();
+  if (src) {
+    const img = el('img'); img.src = src; img.alt = '';
+    img.onerror = () => { d.replaceChildren(el('div', null, '⚠ Image could not load: ' + (src.startsWith('data:') ? 'embedded image' : src))); addActions(d, key); };
+    d.appendChild(img); addActions(d, key);
+  } else {
+    d.appendChild(el('div', null, (key === 'qImg' ? 'Question' : 'Answer') + ' image (optional)\nDrop an image here, click to browse, or click then paste'));
+    d.firstChild.style.whiteSpace = 'pre-line';
+  }
+}
+function addActions(d, key) {
+  const a = el('div', 'img-actions');
+  const ch = el('button', null, 'Change'); ch.onclick = e => { e.stopPropagation(); pickTarget = key; $('#imgFile').click(); };
+  const rm = el('button', null, 'Remove'); rm.onclick = e => { e.stopPropagation(); curClue()[key] = ''; save(); renderDrop(key); };
+  a.append(ch, rm); d.appendChild(a);
+}
+async function setImageFromFile(key, file) {
+  try { const data = await processImage(file); curClue()[key] = data; save(); renderDrop(key); }
+  catch (err) { toast(err.message); }
+}
+for (const [key, d] of Object.entries(dropFor)) {
+  d.addEventListener('click', () => { pickTarget = key; d.focus(); if (!curClue()[key]) $('#imgFile').click(); });
+  d.addEventListener('dragover', e => { e.preventDefault(); d.classList.add('over'); });
+  d.addEventListener('dragleave', () => d.classList.remove('over'));
+  d.addEventListener('drop', e => {
+    e.preventDefault(); d.classList.remove('over');
+    const f = e.dataTransfer.files[0];
+    if (f) return setImageFromFile(key, f);
+    const url = e.dataTransfer.getData('text/uri-list') || e.dataTransfer.getData('text/plain');
+    if (url) { curClue()[key] = url.trim(); save(); renderDrop(key); }
+  });
+  d.addEventListener('focus', () => pickTarget = key);
+}
+$('#imgFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) setImageFromFile(pickTarget, f); });
+editor.addEventListener('paste', e => {
+  const item = [...(e.clipboardData?.items || [])].find(i => i.type.startsWith('image/'));
+  if (!item) return;
+  e.preventDefault();
+  const active = document.activeElement;
+  const key = active === $('#edA') || active === $('#dropA') || active === $('#urlA') ? 'aImg' : (active === $('#dropQ') || active === $('#edQ') || active === $('#urlQ') ? 'qImg' : pickTarget);
+  setImageFromFile(key, item.getAsFile());
+});
+document.querySelectorAll('[data-url]').forEach(b => b.onclick = () => {
+  const key = b.dataset.url, inp = key === 'qImg' ? $('#urlQ') : $('#urlA');
+  const v = inp.value.trim(); if (!v) return;
+  curClue()[key] = v; inp.value = ''; save(); renderDrop(key);
+});
+['#urlQ', '#urlA'].forEach(s => $(s).addEventListener('keydown', e => { if (e.key === 'Enter') $(s).nextElementSibling.click(); }));
+
+/* ---------------- play: clue view ---------------- */
+let cur = null;
+const clueEl = $('#clue');
+function fitText(node, text, big) {
+  node.textContent = text;
+  const n = text.length;
+  const vw = big ? (n < 40 ? 5.2 : n < 90 ? 4.2 : n < 160 ? 3.3 : n < 260 ? 2.6 : 2) : (n < 40 ? 4 : n < 90 ? 3.2 : n < 160 ? 2.6 : 2);
+  node.style.fontSize = `clamp(18px, ${vw}vw, ${Math.round(vw * 18)}px)`;
+}
+function setImg(img, src) { img.classList.toggle('hidden', !src); if (src) img.src = src; else img.removeAttribute('src'); }
+function openClue(c, r) {
+  const cat = game.categories[c], clue = cat.clues[r];
+  cur = { c, r };
+  $('#cCat').textContent = cat.name; $('#cVal').textContent = valueOf(r);
+  const hasImgQ = !!clue.qImg;
+  fitText($('#cQ'), clue.q || (hasImgQ ? '' : '(no question written)'), !hasImgQ);
+  $('#cQ').classList.toggle('hidden', !clue.q && hasImgQ);
+  setImg($('#cQImg'), clue.qImg);
+  fitText($('#cA'), clue.a || (clue.aImg ? '' : '(no answer written)'), !clue.aImg);
+  $('#cA').classList.toggle('hidden', !clue.a && !!clue.aImg);
+  setImg($('#cAImg'), clue.aImg);
+  clueEl.classList.remove('revealed');
+  $('#cReveal').firstChild.textContent = 'Show answer';
+  renderAward();
+  clueEl.classList.remove('hidden');
+  // restart animation
+  clueEl.style.animation = 'none'; void clueEl.offsetWidth; clueEl.style.animation = '';
+}
+function renderAward() {
+  const box = $('#cAward'); box.replaceChildren();
+  const v = valueOf(cur.r);
+  game.teams.forEach(team => {
+    const row = el('div', 'ateam');
+    const name = el('span', null, team.name); name.title = team.name;
+    const sc = el('b', null, team.score);
+    const plus = el('button', 'plus', '+'); plus.title = `Give ${team.name} ${v}`;
+    const minus = el('button', 'minus', '−'); minus.title = `Take ${v} from ${team.name}`;
+    plus.onclick = () => { team.score += v; save(); renderAward(); };
+    minus.onclick = () => { team.score -= v; save(); renderAward(); };
+    row.append(name, sc, minus, plus); box.appendChild(row);
+  });
+}
+function toggleReveal() {
+  const on = clueEl.classList.toggle('revealed');
+  $('#cReveal').firstChild.textContent = on ? 'Hide answer' : 'Show answer';
+}
+function closeClue() {
+  if (!cur) return;
+  game.categories[cur.c].clues[cur.r].used = true; save();
+  cur = null; clueEl.classList.add('hidden'); render();
+}
+$('#cReveal').onclick = toggleReveal;
+$('#cBack').onclick = closeClue;
+document.querySelectorAll('.clue-img').forEach(img => img.addEventListener('click', () => {
+  const lb = $('#lightbox'); lb.querySelector('img').src = img.src; lb.classList.remove('hidden');
+}));
+$('#lightbox').onclick = () => $('#lightbox').classList.add('hidden');
+
+document.addEventListener('keydown', e => {
+  if (!$('#lightbox').classList.contains('hidden')) { if (e.key === 'Escape' || e.key === ' ') { e.preventDefault(); $('#lightbox').classList.add('hidden'); } return; }
+  if (cur) {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleReveal(); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeClue(); }
+    return;
+  }
+  if (!editor.classList.contains('hidden') && e.key === 'Escape') closeEditor();
+});
+
+/* ---------------- loading ---------------- */
+async function loadFromUrl(file, force) {
+  const res = await fetch(file, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(res.status + ' ' + res.statusText);
+  const text = await res.text();
+  const h = hash(text);
+  // Keep local progress (used tiles, scores) if the hosted file hasn't changed
+  if (!force && game.source && game.source.file === file && game.source.hash === h) return false;
+  game = normalize(JSON.parse(text));
+  game.source = { file, hash: h };
+  save(); render();
+  return true;
+}
+
+(async function init() {
+  const params = new URLSearchParams(location.search);
+  const saved = await store.get('game');
+  if (saved) game = normalize(saved);
+  const file = params.get('game');
+  try {
+    if (file) await loadFromUrl(file);
+    else if (!saved) await loadFromUrl('game.json').catch(() => {});
+  } catch (err) { toast('Could not load ' + file + ': ' + err.message, 5000); }
+  setMode(params.has('play') || params.get('mode') === 'play' ? 'play' : 'build');
+})();
+})();
+</script>
+</body>
+</html>
